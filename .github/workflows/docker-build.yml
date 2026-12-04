@@ -3,9 +3,10 @@ name: Docker build
 on:
   push:
   pull_request:
+  workflow_dispatch:   # permite lanzarlo a mano desde la pestana Actions
 
 jobs:
-  build:
+  build-and-test:
     runs-on: ubuntu-latest
     steps:
       - name: Descargar el código
@@ -15,7 +16,7 @@ jobs:
         run: cp .env.example .env
 
       - name: Validar docker-compose.yml
-        run: docker compose config
+        run: docker compose config --quiet
 
       - name: Construir las imágenes
         run: docker compose build
@@ -23,16 +24,8 @@ jobs:
       - name: Levantar los servicios
         run: docker compose up -d
 
-      - name: Probar la comunicación API <-> BD
-        run: |
-          for i in $(seq 1 15); do
-            if curl -fs http://localhost:5000/health; then break; fi
-            sleep 3
-          done
-          curl -fs -X POST http://localhost:5000/notas \
-            -H "Content-Type: application/json" \
-            -d '{"texto":"prueba desde CI"}'
-          curl -fs http://localhost:5000/notas
+      - name: Pruebas de humo (API <-> base de datos)
+        run: python3 tests/smoke_test.py
 
       - name: Mostrar logs si algo falla
         if: failure()
