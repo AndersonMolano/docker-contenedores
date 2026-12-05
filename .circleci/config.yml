@@ -34,6 +34,19 @@ jobs:
           command: python3 tests/smoke_test.py
 
       - run:
+          name: Publicar imagen en Docker Hub
+          command: |
+            set -eu
+            echo "$DOCKERHUB_TOKEN" | docker login \
+              --username "$DOCKERHUB_USERNAME" \
+              --password-stdin
+            docker tag proyecto1-api:1.0 \
+              "$DOCKERHUB_USERNAME/notas-api:1.0.0"
+            docker push "$DOCKERHUB_USERNAME/notas-api:1.0.0"
+            docker logout
+
+
+      - run:
           name: Mostrar logs si falla
           when: on_fail
           command: docker compose logs --tail=100
