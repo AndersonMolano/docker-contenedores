@@ -153,7 +153,7 @@ def index():
 @app.get("/api")
 def info():
     return jsonify(
-        mensaje="API Flask funcionando",
+        mensaje="API Flask funcionando - demo CI",
         endpoints=[
             "GET /health", "POST /notas", "GET /notas",
             "GET /api/opciones", "GET /api/dashboard",
