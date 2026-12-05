@@ -22,7 +22,13 @@ pipeline {
 
         stage('Build') {
             steps {
-                sh 'docker compose build api db'
+                sh '''
+                    set -eu
+                    docker compose build api db
+                    SHORT_SHA=$(git rev-parse --short HEAD)
+                    docker tag proyecto1-api:1.0 "proyecto1-api:${BUILD_NUMBER}-${SHORT_SHA}"
+                    docker image ls proyecto1-api
+                '''
             }
         }
 
