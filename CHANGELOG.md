@@ -24,6 +24,9 @@ responsabilidades y evidencias consolidadas.
   `docker compose -f jenkins/docker-compose.yml up -d --build`.
 - La prueba de humo se ejecuta dentro del contenedor `api`, sin depender de
   Python instalado en el host de Jenkins.
+- Jenkins etiqueta la imagen de la API con el número de build y el SHA corto del
+  commit (`proyecto1-api:<build>-<sha>`), de modo que cada imagen se puede
+  rastrear hasta la ejecución y el cambio que la originó.
 
 ### Fixed
 
@@ -34,8 +37,10 @@ responsabilidades y evidencias consolidadas.
 
 ### Evidence
 
-- Jenkins: build automático con etapas Checkout, Build, Test y Evidencia.
-- GitHub Actions: 26 ejecuciones, fallo #22/#23 y corrección #24/#25/#26.
+- Jenkins: build automático con etapas Checkout, Build y Test; la consola del
+  build muestra la imagen `proyecto1-api:<build>-<sha>` junto a la base `1.0`.
+- GitHub Actions: 42 ejecuciones registradas, fallo controlado #22/#23 y
+  corrección #24/#25/#26.
 - CircleCI: pipeline y publicación de imagen en Docker Hub.
 - Tags y releases: <https://github.com/AndersonMolano/docker-contenedores/tags>
 
