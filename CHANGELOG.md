@@ -6,7 +6,7 @@ versionado semántico ([SemVer](https://semver.org/lang/es/)).
 
 Repositorio: <https://github.com/AndersonMolano/docker-contenedores>
 
-## [0.0.1] - 2026-12-08
+## [1.0.0] - 2026-12-08
 
 Avances Entrega final: plataforma integrada con contenedores, Jenkins y dos servicios
 de integración continua en la nube, con historial de cambios, problemas,
