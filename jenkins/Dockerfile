@@ -1,4 +1,3 @@
-
 FROM jenkins/jenkins:2.591-jdk21
 
 USER root
@@ -20,6 +19,7 @@ RUN apt-get update \
     && apt-get update \
     && apt-get install -y --no-install-recommends \
        docker-ce-cli docker-buildx-plugin docker-compose-plugin \
+    && usermod -aG root jenkins \
     && rm -rf /var/lib/apt/lists/*
 
 USER jenkins
