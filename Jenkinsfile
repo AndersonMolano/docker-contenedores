@@ -1,3 +1,4 @@
+
 pipeline {
     agent any
 
@@ -25,8 +26,10 @@ pipeline {
                 sh '''
                     set -eu
                     docker compose build api db
+
                     SHORT_SHA=$(git rev-parse --short HEAD)
                     docker tag proyecto1-api:1.0 "proyecto1-api:${BUILD_NUMBER}-${SHORT_SHA}"
+
                     docker image ls proyecto1-api
                 '''
             }
@@ -36,6 +39,10 @@ pipeline {
             steps {
                 sh '''
                     set -eu
+
+                    # Limpieza segura: conserva los volumenes de PostgreSQL.
+                    trap 'docker compose down --remove-orphans' EXIT
+
                     docker compose up -d --no-build
 
                     docker compose exec -T api python - <<'PY'
@@ -78,10 +85,12 @@ else:
 text = f"Prueba de integracion Jenkins {uuid4()}"
 created = read_json("/notas", method="POST", payload={"texto": text})
 note_id = created.get("id")
+
 if note_id is None:
     raise SystemExit("POST /notas no devolvió el ID de la nota creada.")
 
 notes = read_json("/notas")
+
 if not any(note.get("id") == note_id and note.get("texto") == text for note in notes):
     raise SystemExit("GET /notas no recuperó la nota creada.")
 
@@ -94,11 +103,7 @@ PY
 
     post {
         always {
-            sh '''
-                if [ -f docker-compose.yml ]; then
-                    docker compose down --volumes
-                fi
-            '''
+            echo 'Finalizó el pipeline. La limpieza se ejecutó al terminar las pruebas.'
         }
 
         failure {
