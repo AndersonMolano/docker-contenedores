@@ -1,0 +1,62 @@
+
+version: 2.1
+
+jobs:
+  build-and-test:
+    machine:
+      image: ubuntu-2404:current
+    resource_class: medium
+
+    steps:
+      - checkout
+
+      - run:
+          name: Preparar entorno de pruebas
+          command: |
+            cp .env.example .env
+            docker --version
+            docker compose version
+
+      - run:
+          name: Validar Docker Compose
+          command: docker compose config --quiet
+
+      - run:
+          name: Construir imagenes Docker
+          command: docker compose build api db
+
+      - run:
+          name: Iniciar Flask y PostgreSQL
+          command: docker compose up -d --no-build
+
+      - run:
+          name: Probar comunicacion y persistencia
+          command: python3 tests/smoke_test.py
+
+      - run:
+          name: Publicar imagen en Docker Hub
+          command: |
+            set -eu
+            echo "$DOCKERHUB_TOKEN" | docker login \
+              --username "$DOCKERHUB_USERNAME" \
+              --password-stdin
+            docker tag proyecto1-api:1.0 \
+              "$DOCKERHUB_USERNAME/notas-api:1.0.0"
+            docker push "$DOCKERHUB_USERNAME/notas-api:1.0.0"
+            docker logout
+
+
+      - run:
+          name: Mostrar logs si falla
+          when: on_fail
+          command: docker compose logs --tail=100
+
+      - run:
+          name: Limpiar entorno de pruebas
+          when: always
+          command: docker compose down --volumes --remove-orphans
+
+workflows:
+  integracion-continua:
+    jobs:
+      - build-and-test
