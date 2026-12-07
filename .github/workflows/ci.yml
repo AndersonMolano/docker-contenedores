@@ -1,0 +1,116 @@
+
+name: CI - GitHub Actions
+
+on:
+  push:
+    branches:
+      - entrega-final-bryan
+
+  pull_request:
+    branches:
+      - entrega-final-bryan
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    env:
+      POSTGRES_DB: notas_ci
+      POSTGRES_USER: notas_ci
+      POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Docker
+        run: docker --version
+
+      - name: Construir servicios
+        run: docker compose build api db
+
+      - name: Ejecutar pruebas
+        run: |
+          set -eu
+
+          docker compose -f docker-compose.yml -f docker-compose.ci.yml up -d --build
+
+          docker compose -f docker-compose.yml -f docker-compose.ci.yml exec -T api python - <<'PY'
+          import json
+          import time
+          from urllib.request import Request, urlopen
+          from uuid import uuid4
+
+          base_url = "http://127.0.0.1:5000"
+
+          def read_json(path, method="GET", payload=None):
+              body = json.dumps(payload).encode("utf-8") if payload is not None else None
+
+              request = Request(
+                  base_url + path,
+                  data=body,
+                  headers={"Content-Type": "application/json"},
+                  method=method,
+              )
+
+              with urlopen(request, timeout=5) as response:
+                  return json.load(response)
+
+          # Verificar conexión entre API y PostgreSQL.
+          for attempt in range(30):
+              try:
+                  health = read_json("/health")
+
+                  if (
+                      health.get("api") == "ok"
+                      and health.get("base_de_datos") == "ok"
+                      and health.get("host_db") == "db"
+                  ):
+                      print("API conectada correctamente con PostgreSQL.")
+                      break
+
+              except (OSError, ValueError):
+                  pass
+
+              time.sleep(1)
+
+          else:
+              raise SystemExit(
+                  "La API no confirmó la conexión con PostgreSQL."
+              )
+
+          # Crear una nota.
+          text = f"Prueba GitHub Actions {uuid4()}"
+
+          created = read_json(
+              "/notas",
+              method="POST",
+              payload={"texto": text}
+          )
+
+          note_id = created.get("id")
+
+          if note_id is None:
+              raise SystemExit("No se creó la nota.")
+
+          # Consultar y verificar la nota.
+          notes = read_json("/notas")
+
+          if not any(
+              n.get("id") == note_id and n.get("texto") == text
+              for n in notes
+          ):
+              raise SystemExit("No se recuperó la nota.")
+
+          print("Pruebas de integración exitosas.")
+          PY
+
+      - name: Mostrar registros si hay errores
+        if: failure()
+        run: |
+          docker compose -f docker-compose.yml -f docker-compose.ci.yml logs
+
+      - name: Limpiar contenedores
+        if: always()
+        run: |
+          docker compose -f docker-compose.yml -f docker-compose.ci.yml down --remove-orphans

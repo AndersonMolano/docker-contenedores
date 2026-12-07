@@ -3,7 +3,6 @@ services:
   api:
     build: ./api
     image: proyecto1-api:1.0
-    container_name: proyecto1_api
     ports:
       - "${API_PORT:-5000}:5000"
     environment:
@@ -21,9 +20,7 @@ services:
 
   # Contenedor 2: base de datos PostgreSQL (rol distinto: persistencia)
   db:
-    build: ./db
-    image: proyecto1-db:1.0
-    container_name: proyecto1_db
+    image: postgres:16-alpine
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
